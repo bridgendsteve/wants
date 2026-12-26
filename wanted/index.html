@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Photo album</title>
+<style>
+body{margin:0;font:16px system-ui,sans-serif;background:#16181c;color:#eee}
+h1{font:600 20px Georgia,serif;padding:16px;margin:0}
+#g{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px;padding:0 16px 24px}
+#g img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:4px;cursor:pointer;display:block;background:#2a2d33}
+#v{display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);align-items:center;justify-content:center;cursor:pointer}
+#v img{max-width:96vw;max-height:96vh}
+#m{padding:0 16px;color:#aaa}
+</style></head><body>
+<h1 id="t">Album</h1><p id="m">Loading photos...</p><div id="g"></div><div id="v"><img id="b" alt=""></div>
+<script>
+// Works for any album: put this file, named index.html, in the album's folder together with the photos.
+const user=location.hostname.split('.')[0];
+const parts=location.pathname.split('/').filter(Boolean).filter(x=>!/\.html?$/i.test(x));
+const repo=parts[0],dir=parts.slice(1).join('/');
+document.getElementById('t').textContent=dir?decodeURIComponent(parts[parts.length-1]):'Album';
+fetch(`https://api.github.com/repos/${user}/${repo}/contents/${dir}`)
+ .then(r=>{if(!r.ok)throw new Error(r.status);return r.json()})
+ .then(files=>{
+  const pics=files.filter(f=>f.type==='file'&&/\.(jpe?g|png|gif|webp)$/i.test(f.name))
+                  .sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
+  document.getElementById('m').textContent=pics.length?pics.length+' photos. Click one to enlarge.':'No photos found in this folder.';
+  const g=document.getElementById('g'),v=document.getElementById('v'),b=document.getElementById('b');
+  pics.forEach(f=>{const i=document.createElement('img');i.src=f.download_url;i.alt=f.name;i.loading='lazy';
+   i.onclick=()=>{b.src=f.download_url;v.style.display='flex'};g.appendChild(i)});
+  v.onclick=()=>{v.style.display='none';b.src=''};
+ })
+ .catch(()=>{document.getElementById('m').textContent='Could not load the photos. Please try again in a few minutes.'});
+</script></body></html>
